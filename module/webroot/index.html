@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>晕动舒缓显示</title>
+<script>
+  try {
+    var _t = localStorage.getItem('motion_cues_ui_theme');
+    document.documentElement.dataset.theme = (_t === 'm3') ? 'm3' : 'miuix';
+  } catch (e) { document.documentElement.dataset.theme = 'miuix'; }
+  </script>
+
 <style>
   /* =========================================================================
      miuix / HyperOS 设计规范实现
@@ -79,39 +86,13 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* ===== TopAppBar：大标题 32sp（title1），折叠为居中 20sp（title3） ===== */
+  /* ===== 顶栏：仅承载外观切换栏（标题已移除） ===== */
   .appbar {
-    position: sticky; top: 0; z-index: 8; margin: 0 -16px;
-    padding: env(safe-area-inset-top) 16px 0;          /* 与大标题 16dp 起始边距对齐 */
+    margin: 0 -16px;
+    padding: env(safe-area-inset-top) 16px 0;
     background: transparent;
-    transition: background .22s var(--smooth);
   }
   .appbar-inner { position: relative; }
-  .appbar-large {
-    margin: 0; font-size: 32px; font-weight: 600; letter-spacing: .2px;
-    padding: 12px 0 10px; max-height: 62px;
-    transition: opacity .16s var(--smooth), max-height .2s var(--smooth),
-                padding .2s var(--smooth), transform .16s var(--smooth);
-  }
-  .appbar-small {
-    position: absolute; top: 0; left: 0; right: 0; height: 52px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 20px; font-weight: 500;
-    opacity: 0; transform: translateY(10px);
-    transition: opacity .16s var(--smooth), transform .18s var(--smooth);
-    pointer-events: none;
-  }
-  /* miuix-blur：折叠后毛玻璃（surface 62% + blur 20 + saturate） */
-  .appbar.collapsed { background: color-mix(in srgb, var(--surface) 86%, transparent); }
-  @supports (backdrop-filter: blur(1px)) {
-    .appbar.collapsed {
-      background: color-mix(in srgb, var(--surface) 62%, transparent);
-      -webkit-backdrop-filter: blur(20px) saturate(1.8);
-      backdrop-filter: blur(20px) saturate(1.8);
-    }
-  }
-  .appbar.collapsed .appbar-large { opacity: 0; max-height: 0; padding: 0; transform: scale(.98); }
-  .appbar.collapsed .appbar-small { opacity: 1; transform: translateY(0); }
 
   /* ===== SmallTitle：subtitle(14sp Bold) + onBackgroundVariant + PaddingValues(28, 8) ===== */
   .group-title {
@@ -298,14 +279,240 @@
 
   /* 卡片内的按钮行（自定义布局时使用） */
   .card-row-btns { padding: 12px 16px 16px; display: flex; gap: 12px; }
+
+  /* =========================================================================
+     外观切换：分段控件（两套主题共用一个 DOM，各自皮肤不同）
+     ========================================================================= */
+  .theme-bar { display: flex; justify-content: flex-end; padding: 12px 0 6px; }
+  .seg {
+    display: inline-flex; align-items: center; padding: 3px; gap: 2px;
+    background: var(--secondary-variant); border-radius: 15px;
+  }
+  .seg-item {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 0; background: transparent; cursor: pointer;
+    font-family: inherit; font-size: 13px; font-weight: 500; line-height: 1;
+    color: var(--summary); padding: 8px 13px; border-radius: 12px;
+    transition: background .18s var(--smooth), color .18s var(--smooth);
+  }
+  .seg-item svg { width: 15px; height: 15px; flex: none; }
+  .seg-item.sel {
+    background: var(--card); color: var(--primary);
+    box-shadow: 0 1px 3px rgba(0,0,0,.10);
+  }
+
+  /* =========================================================================
+     Material 3 (Material You) 主题
+     通过 html[data-theme="m3"] 启用；令牌命名对齐 M3 color roles：
+       primary / onPrimary / primaryContainer / secondaryContainer
+       surface / surfaceContainer / surfaceContainerHighest
+       onSurface / onSurfaceVariant / outline / outlineVariant
+     组件度量对齐 M3：
+       Switch 52×32（thumb 16↔24dp，选中/未选中不同直径）
+       Slider 轨道 4dp + thumb 20dp，激活段止于 thumb 圆心
+       Card 12dp 圆角 surfaceContainer
+       Button 40dp 高、20dp 全圆角、labelLarge 14sp Medium
+       SegmentedButton 40dp 高、1dp outline、选中 secondaryContainer
+     状态层（state layer）用 --press 统一实现，替代 miuix 的缩放反馈
+     ========================================================================= */
+  html[data-theme="m3"] {
+    --primary: #6750A4;
+    --on-primary: #FFFFFF;
+    --background: #FEF7FF;
+    --surface: #FEF7FF;
+    --card: #F3EDF7;
+    --on-surface: #1D1B20;
+    --on-surface-secondary: #49454F;
+    --summary: #49454F;
+    --actions: #79747E;
+    --on-bg-variant: #49454F;
+    --secondary: #E7E0EC;
+    --secondary-variant: #E8DEF8;
+    --tertiary-container: #EADDFF;
+    --divider: #CAC4D0;
+    --outline: #79747E;
+    --slider-bg: #E7E0EC;
+    --error: #B3261E;
+    --press: rgba(103,80,164,.12);
+    --dim: rgba(0,0,0,.32);
+    --toast-bg: #322F35;
+    --toast-fg: #F5EFF7;
+    --spring: cubic-bezier(.2, 0, 0, 1);
+    --smooth: cubic-bezier(.2, 0, 0, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="m3"] {
+      --primary: #D0BCFF;
+      --on-primary: #381E72;
+      --background: #141218;
+      --surface: #141218;
+      --card: #211F26;
+      --on-surface: #E6E0E9;
+      --on-surface-secondary: #CAC4D0;
+      --summary: #CAC4D0;
+      --actions: #938F99;
+      --on-bg-variant: #CAC4D0;
+      --secondary: #49454F;
+      --secondary-variant: #4A4458;
+      --tertiary-container: #4F378B;
+      --divider: #49454F;
+      --outline: #938F99;
+      --slider-bg: #49454F;
+      --error: #F2B8B5;
+      --press: rgba(208,188,255,.12);
+      --dim: rgba(0,0,0,.55);
+      --toast-bg: #E6E0E9;
+      --toast-fg: #322F35;
+    }
+  }
+
+  /* ---- 顶部：外观切换栏 ---- */
+  html[data-theme="m3"] .theme-bar { padding: 12px 0 8px; }
+
+  /* ---- 分段控件：M3 SegmentedButton ---- */
+  html[data-theme="m3"] .seg {
+    background: transparent; border: 1px solid var(--outline);
+    padding: 0; gap: 0; border-radius: 20px; overflow: hidden;
+  }
+  html[data-theme="m3"] .seg-item {
+    height: 38px; padding: 0 16px; border-radius: 0;
+    font-size: 13px; font-weight: 500; color: var(--on-surface);
+  }
+  html[data-theme="m3"] .seg-item + .seg-item { border-left: 1px solid var(--outline); }
+  html[data-theme="m3"] .seg-item.sel {
+    background: var(--secondary-variant); color: var(--on-surface);
+    font-weight: 600; box-shadow: none;
+  }
+  html[data-theme="m3"] .seg-item.sel svg { color: var(--primary); }
+
+  /* ---- 分组标题：labelLarge 14sp Medium onSurfaceVariant ---- */
+  html[data-theme="m3"] .group-title {
+    font-size: 14px; font-weight: 500; color: var(--on-surface-secondary);
+    padding: 0 16px; margin: 14px 0 6px; letter-spacing: .1px;
+  }
+  /* ---- 卡片：surfaceContainer + 12dp 圆角，间距 16dp ---- */
+  html[data-theme="m3"] .card {
+    border-radius: 12px; corner-shape: round; margin-bottom: 16px;
+  }
+  html[data-theme="m3"] .card:last-child { margin-bottom: 0; }
+  /* ---- 列表项：56dp、bodyLarge 16sp/400，按下改用状态层 ---- */
+  html[data-theme="m3"] .mi-row { min-height: 56px; padding: 13px 16px; }
+  html[data-theme="m3"] .mi-row.pressable:active {
+    transform: none; background: var(--press);
+  }
+  html[data-theme="m3"] .row-title { font-size: 16px; font-weight: 400; }
+  html[data-theme="m3"] .row-label { font-size: 16px; font-weight: 400; }
+  html[data-theme="m3"] .row-summary { font-size: 14px; color: var(--on-surface-secondary); }
+  html[data-theme="m3"] .row-value { font-size: 16px; color: var(--on-surface-secondary); }
+
+  /* ---- Switch 52×32：未选中 thumb 16dp 描边色 + 2dp outline 轨道 ---- */
+  html[data-theme="m3"] .switch {
+    width: 52px; height: 32px; border-radius: 16px;
+    background: var(--secondary);
+    border: 2px solid var(--outline);
+    transition: background .2s var(--smooth), border-color .2s var(--smooth);
+  }
+  html[data-theme="m3"] .switch .knob {
+    top: 50%; left: 6px; width: 16px; height: 16px;
+    background: var(--outline); box-shadow: none;
+    transform: translateY(-50%);
+    transition: left .2s var(--smooth), width .2s var(--smooth),
+                height .2s var(--smooth), background .2s var(--smooth);
+  }
+  html[data-theme="m3"] .switch.on { background: var(--primary); border-color: var(--primary); }
+  html[data-theme="m3"] .switch.on .knob { left: 18px; width: 24px; height: 24px; background: var(--on-primary); }
+  html[data-theme="m3"] .switch:active .knob { transform: translateY(-50%) scale(.94); }
+
+  /* ---- Radio 20dp：outline 2dp，选中 primary 描边 + 10dp 实心 ---- */
+  html[data-theme="m3"] .radio { width: 20px; height: 20px; border-width: 2px; border-color: var(--outline); }
+  html[data-theme="m3"] .radio::after { width: 10px; height: 10px; background: var(--primary); }
+  html[data-theme="m3"] .radio.sel { border-color: var(--primary); }
+
+  /* ---- Slider：容器 44dp 触摸区，轨道 4dp，thumb 20dp ---- */
+  html[data-theme="m3"] .slider { height: 44px; margin: 2px 16px 8px; }
+  html[data-theme="m3"] .slider-track {
+    top: 50%; bottom: auto; height: 4px; border-radius: 2px;
+    transform: translateY(-50%); background: var(--slider-bg);
+  }
+  html[data-theme="m3"] .slider-track::after { background: var(--press); }
+  html[data-theme="m3"] .slider-fill { border-radius: 2px; background: var(--primary); }
+  html[data-theme="m3"] .slider-thumb {
+    width: 20px; height: 20px; background: var(--primary); box-shadow: none;
+  }
+  html[data-theme="m3"] .slider.active .slider-thumb { transform: translate(-50%, -50%) scale(1.1); }
+
+  /* ---- Button：40dp 高、20dp 全圆角、labelLarge ---- */
+  html[data-theme="m3"] .btn {
+    min-height: 40px; border-radius: 20px; padding: 10px 20px;
+    font-size: 14px; font-weight: 500; letter-spacing: .1px;
+    background: var(--secondary-variant); color: var(--on-surface);
+  }
+  html[data-theme="m3"] .btn:active { transform: none; filter: none; opacity: .88; }
+  html[data-theme="m3"] .btn.primary { background: var(--primary); color: var(--on-primary); }
+  html[data-theme="m3"] .btn.sm { min-height: 36px; border-radius: 18px; font-size: 13px; padding: 8px 16px; }
+  html[data-theme="m3"] .btn.accent-soft { background: var(--tertiary-container); color: var(--primary); }
+  html[data-theme="m3"] .btn.block { width: calc(100% - 32px); margin: 4px 16px 16px; }
+  html[data-theme="m3"] .card-row-btns { padding: 12px 16px 16px; }
+
+  /* ---- TextField：outlined，4dp 圆角，1dp outline，聚焦 2dp primary ---- */
+  html[data-theme="m3"] .input-num, html[data-theme="m3"] .input-text {
+    width: 112px; height: 40px; border-radius: 4px;
+    background: transparent; border: 1px solid var(--outline);
+    font-size: 15px; padding: 0 12px;
+  }
+  html[data-theme="m3"] .input-num:focus, html[data-theme="m3"] .input-text:focus {
+    border-color: var(--primary);
+  }
+
+  /* ---- 说明 / 日志 / 页脚：bodyMedium 与 labelSmall ---- */
+  html[data-theme="m3"] .card-summary { font-size: 14px; color: var(--on-surface-secondary); padding: 4px 16px 16px; }
+  html[data-theme="m3"] .log { font-size: 13px; color: var(--on-surface-secondary); }
+  html[data-theme="m3"] .footer-hint { font-size: 13px; color: var(--on-surface-secondary); }
+
+  /* ---- Snackbar：4dp 圆角，inverseSurface ---- */
+  html[data-theme="m3"] .toast {
+    background: var(--toast-bg); color: var(--toast-fg);
+    border-radius: 4px; padding: 14px 16px; font-size: 14px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.2);
+  }
+
+  /* ---- Dialog：28dp 圆角，surfaceContainerHigh ---- */
+  html[data-theme="m3"] .dialog {
+    border-radius: 28px; corner-shape: round; padding: 24px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.24);
+  }
+  html[data-theme="m3"] .dialog-title { font-size: 22px; font-weight: 400; }
+  html[data-theme="m3"] .dialog-summary { font-size: 14px; color: var(--on-surface-secondary); }
+  html[data-theme="m3"] .dialog-actions { justify-content: flex-end; gap: 8px; margin-top: 24px; }
+  html[data-theme="m3"] .dialog-actions .btn { flex: 0 0 auto; }
+
+  /* ---- 状态圆点：8dp ---- */
+  html[data-theme="m3"] .dot { width: 8px; height: 8px; margin-right: 8px; }
 </style>
 </head>
 <body>
 
 <header class="appbar" id="appbar">
-  <div class="appbar-inner">
-    <div class="appbar-small">晕动舒缓显示</div>
-    <h1 class="appbar-large">晕动舒缓显示</h1>
+  <div class="appbar-inner"></div>
+  <div class="theme-bar">
+    <div class="seg" role="tablist" aria-label="外观风格">
+      <button class="seg-item" data-theme-val="miuix" role="tab" onclick="setTheme('miuix')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2.2"/>
+          <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2.2"/>
+          <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2.2"/>
+          <circle cx="16.9" cy="16.9" r="3.6"/>
+        </svg><span>HyperOS</span>
+      </button>
+      <button class="seg-item" data-theme-val="m3" role="tab" onclick="setTheme('m3')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="8.4" r="4.2"/>
+          <circle cx="8.4" cy="15.6" r="4.2"/>
+          <circle cx="15.6" cy="15.6" r="4.2"/>
+        </svg><span>Material 3</span>
+      </button>
+    </div>
   </div>
 </header>
 
@@ -504,14 +711,6 @@ function toast(msg) {
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1800);
 }
 
-// ---------- 顶栏折叠（miuix TopAppBar 行为） ----------
-(function () {
-  const bar = document.getElementById('appbar');
-  const update = () => bar.classList.toggle('collapsed', (window.scrollY || 0) > 22);
-  window.addEventListener('scroll', update, { passive: true });
-  update();
-})();
-
 // ---------- 状态 ----------
 let lastRaw = '';
 async function refreshState(manual) {
@@ -559,8 +758,11 @@ async function toggleEnable() {
 }
 
 // ---------- 灵敏度（miuix Slider，可复用多实例） ----------
-const THUMB_R = 14; // 官方 thumbRadius = H/2 = 14dp：滑块圆心限制在 [R, w-R]
-const RAIL_R = 14;  // 填充条圆头半径 = 轨道半高（StrokeCap.Round），蓝色包裹白色滑块
+// 滑块几何随主题变化：miuix thumbRadius = H/2 = 14（圆头包裹）
+//                     M3    thumbRadius = 10（20dp thumb），激活段止于圆心
+const SLIDERS = [];
+const GEO = { miuix: { thumbR: 14, railR: 14 }, m3: { thumbR: 10, railR: 0 } };
+function geo() { return GEO[document.documentElement.dataset.theme] || GEO.miuix; }
 
 function makeSlider(id, opts) {
   const el = document.getElementById(id);
@@ -569,18 +771,20 @@ function makeSlider(id, opts) {
   let cur = opts.def;
   function render(v) {
     cur = v;
+    const g = geo();
     const w = el.clientWidth || 1;
     const f = Math.max(0, Math.min(1, (v - opts.min) / (opts.max - opts.min)));
-    const x = THUMB_R + f * (w - THUMB_R * 2);
-    // 填充条宽度 = 圆心 + 圆头半径：圆头圆心恰好与滑块同心，蓝色包裹白色滑块
-    fill.style.width = (x + RAIL_R) + 'px';
+    const x = g.thumbR + f * (w - g.thumbR * 2);
+    // 填充条宽度 = 圆心 + railR：miuix 圆头包裹滑块（railR=14），M3 止于圆心（railR=0）
+    fill.style.width = (x + g.railR) + 'px';
     thumb.style.left = x + 'px';
     if (opts.label) document.getElementById(opts.label).textContent = opts.fmt(v);
   }
   const setFromEvent = (e) => {
+    const g = geo();
     const rect = el.getBoundingClientRect();
     const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
-    const f = Math.max(0, Math.min(1, (x - THUMB_R) / (rect.width - THUMB_R * 2)));
+    const f = Math.max(0, Math.min(1, (x - g.thumbR) / (rect.width - g.thumbR * 2)));
     render(opts.min + f * (opts.max - opts.min));
   };
   el.addEventListener('pointerdown', (e) => {
@@ -601,7 +805,9 @@ function makeSlider(id, opts) {
   el.addEventListener('pointerup', release);
   el.addEventListener('pointercancel', release);
   window.addEventListener('resize', () => render(cur));
-  return { render, get: () => cur };
+  const api = { render, rerender: () => render(cur), get: () => cur };
+  SLIDERS.push(api);
+  return api;
 }
 
 const gainS = makeSlider('gainSlider', {
@@ -708,6 +914,21 @@ async function doReset() {
   } catch (e) { toast('恢复失败：' + e.message); }
 }
 
+// ---------- 外观主题（HyperOS / Material 3） ----------
+const THEME_KEY = 'motion_cues_ui_theme';
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.querySelectorAll('.seg-item').forEach(el =>
+    el.classList.toggle('sel', el.dataset.themeVal === t));
+  try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+  SLIDERS.forEach(s => s.rerender());
+}
+function setTheme(t) {
+  if (document.documentElement.dataset.theme === t) return;
+  applyTheme(t);
+  toast(t === 'm3' ? '已切换：Material 3' : '已切换：HyperOS');
+}
+
 // ---------- 初始化 ----------
 (async () => {
   if (!bridge()) {
@@ -719,6 +940,7 @@ async function doReset() {
     });
     return;
   }
+  applyTheme(document.documentElement.dataset.theme === 'm3' ? 'm3' : 'miuix');
   await Promise.all([loadGain(), loadVeh(), loadEnable(), loadTest(), refreshState()]);
   setInterval(refreshState, 3000);
 })();
